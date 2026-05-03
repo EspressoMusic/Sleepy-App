@@ -1,19 +1,17 @@
-import 'dart:async';
-
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 
 /// Short UI feedback; plays are fire-and-forget and never throw to callers.
 abstract final class SleepyUiSounds {
-  /// Achievement uses one [AudioPlayer]; UI clicks use [AudioPool] (short, rapid taps).
-  static final AudioPlayer _achievementPlayer = AudioPlayer();
+  static const String _uiTapAsset = 'sounds/ui_pop.mp3';
+  static const String _achievementPopAsset = 'sounds/achievement_pop.mp3';
+
+  static final AudioPlayer _player = AudioPlayer();
 
   static AudioContext? _uiAudioContext;
 
-  static Future<AudioPool>? _clickPoolFuture;
-
-  /// Serialize achievement plays only (single stream).
-  static Future<void> _achievementChain = Future<void>.value();
+  /// One chain so tap + achievement never fight for the same native player.
+  static Future<void> _fxChain = Future<void>.value();
 
   /// Master switch from Settings (persisted). Default on.
   static bool _enabled = true;
@@ -47,59 +45,37 @@ abstract final class SleepyUiSounds {
           ),
         );
         await AudioPlayer.global.setAudioContext(_uiAudioContext!);
-        await _achievementPlayer.setAudioContext(_uiAudioContext!);
+        await _player.setAudioContext(_uiAudioContext!);
       } else {
         _uiAudioContext = null;
       }
 
-      await _achievementPlayer.setPlayerMode(PlayerMode.mediaPlayer);
-      await _achievementPlayer.setReleaseMode(ReleaseMode.stop);
-      await _achievementPlayer.setVolume(1);
+      await _player.setPlayerMode(PlayerMode.mediaPlayer);
+      await _player.setReleaseMode(ReleaseMode.stop);
+      await _player.setVolume(1);
     } catch (e, st) {
       debugPrint('SleepyUiSounds._configurePlayback failed: $e');
       debugPrint('$st');
     }
   }
 
-  static Future<AudioPool> _ensureClickPool() async {
-    _clickPoolFuture ??= AudioPool.create(
-      source: AssetSource('sounds/ui_click.mp3'),
-      maxPlayers: 8,
-      minPlayers: 2,
-      playerMode: PlayerMode.lowLatency,
-      audioContext: _uiAudioContext,
-    );
-    return _clickPoolFuture!;
-  }
-
   static void playClick() {
     if (!_enabled) return;
-    unawaited(_playClickOnce());
+    _fxChain = _fxChain.then((_) => _playAsset(_uiTapAsset));
   }
 
   static void playAchievement() {
     if (!_enabled) return;
-    _achievementChain = _achievementChain.then((_) => _playAchievementOnce());
+    _fxChain = _fxChain.then((_) => _playAsset(_achievementPopAsset));
   }
 
-  static Future<void> _playClickOnce() async {
+  static Future<void> _playAsset(String assetPath, {double volume = 1}) async {
     try {
       await _ensurePlaybackReady();
-      final pool = await _ensureClickPool();
-      await pool.start(volume: 1);
+      await _player.stop();
+      await _player.play(AssetSource(assetPath), volume: volume);
     } catch (e, st) {
-      debugPrint('SleepyUiSounds.playClick failed: $e');
-      debugPrint('$st');
-    }
-  }
-
-  static Future<void> _playAchievementOnce() async {
-    try {
-      await _ensurePlaybackReady();
-      await _achievementPlayer.stop();
-      await _achievementPlayer.play(AssetSource('sounds/achievement_pop.mp3'));
-    } catch (e, st) {
-      debugPrint('SleepyUiSounds.playAchievement failed: $e');
+      debugPrint('SleepyUiSounds._playAsset failed ($assetPath): $e');
       debugPrint('$st');
     }
   }

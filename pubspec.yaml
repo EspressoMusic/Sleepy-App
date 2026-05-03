@@ -80,8 +80,8 @@ flutter:
   assets:
     - assets/images/sleepy_logo.png
     - assets/models/first_achievement.glb
-    - assets/sounds/ui_click.mp3
     - assets/sounds/achievement_pop.mp3
+    - assets/sounds/ui_pop.mp3
   fonts:
     - family: VarelaRound
       fonts:

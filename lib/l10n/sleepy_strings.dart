@@ -38,12 +38,20 @@ class SleepyStrings {
   String get wakeNow => _e('WOKE UP NOW!', 'קימה');
   String get yourChallenges => _e('Your Challenges', 'האתגרים שלך');
   String sleepWindowTooEarly(int minutes) => _e(
-        'You can press SLEEP only within 60 minutes before bedtime. ($minutes min left)',
-        'ניתן ללחוץ על שינה רק בתוך 60 דקות לפני שעת השינה. (נותרו $minutes דק׳)',
+        'Sleep can be logged from one hour before until one hour after bedtime. Window opens in $minutes min.',
+        'ניתן לרשום שינה משעה לפני ועד שעה אחרי שעת השינה שהוגדרה. החלון נפתח בעוד $minutes דק׳.',
       );
-  String sleepTooLate(int grace) => _e(
-        'Too late to log sleep for this bedtime (grace period is $grace min after).',
-        'מאוחר מדי לרישום שינה לשעה זו (תקופת חסד של $grace דק׳ אחרי).',
+  String get sleepOutsideBedtimeWindow => _e(
+        'Sleep can only be logged within one hour before or one hour after your set bedtime.',
+        'ניתן לרשום שינה רק משעה לפני ועד שעה אחרי שעת השינה שהוגדרה.',
+      );
+  String wakeWindowTooEarly(int minutes) => _e(
+        'Wake can be logged from one hour before until one hour after wake time. Window opens in $minutes min.',
+        'ניתן לרשום קימה משעה לפני ועד שעה אחרי שעת ההקמה שהוגדרה. החלון נפתח בעוד $minutes דק׳.',
+      );
+  String get wakeOutsideWakeWindow => _e(
+        'Wake can only be logged within one hour before or one hour after your set wake time.',
+        'ניתן לרשום קימה רק משעה לפני ועד שעה אחרי שעת ההקמה שהוגדרה.',
       );
   String sleepSavedPoints(int p) =>
       _e('Sleep saved: $p points.', 'שינה נשמרה: $p נק׳.');

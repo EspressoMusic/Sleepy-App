@@ -94,7 +94,6 @@ class _SleepyAppState extends State<SleepyApp> {
   }
 
   Future<void> _setLightMode(bool enabled) async {
-    SleepyUiSounds.playClick();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_lightModeKey, enabled);
     if (!mounted) return;
@@ -102,7 +101,6 @@ class _SleepyAppState extends State<SleepyApp> {
   }
 
   Future<void> _setLocale(Locale locale) async {
-    SleepyUiSounds.playClick();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(kSleepyLocalePrefsKey, locale.languageCode);
     if (!mounted) return;
@@ -115,9 +113,6 @@ class _SleepyAppState extends State<SleepyApp> {
     await prefs.setBool(_uiSoundsKey, enabled);
     if (!mounted) return;
     setState(() => _uiSoundsEnabled = enabled);
-    if (enabled) {
-      SleepyUiSounds.playClick();
-    }
   }
 
   @override
@@ -898,7 +893,6 @@ class _SleepyHomeState extends State<SleepyHome> {
 
   Future<void> _signInWithGoogle() async {
     if (_isAuthLoading) return;
-    SleepyUiSounds.playClick();
     setState(() => _isAuthLoading = true);
     try {
       await _ensureGoogleInitialized();
@@ -929,7 +923,6 @@ class _SleepyHomeState extends State<SleepyHome> {
         );
       }
       if (!mounted) return;
-      SleepyUiSounds.playClick();
       final s = SleepyStrings.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(s.connectedGoogleSuccess)),
@@ -1109,7 +1102,6 @@ class _SleepyHomeState extends State<SleepyHome> {
   void _markSleptOnTime(int sleepScore, String sleepAt) {
     final key = _dayKey(DateTime.now());
     final current = _performanceByDay[key] ?? const DailyPerformance();
-    final before = Map<String, DailyPerformance>.from(_performanceByDay);
     final loggedAt = DateTime.now().toIso8601String();
     setState(() {
       _performanceByDay[key] = current.copyWith(
@@ -1119,7 +1111,6 @@ class _SleepyHomeState extends State<SleepyHome> {
         sleepLoggedAt: loggedAt,
       );
     });
-    _playAchievementSoundIfNewlyUnlocked(before, _performanceByDay);
     final u = _signedInUser;
     if (u != null) {
       unawaited(
@@ -1136,7 +1127,6 @@ class _SleepyHomeState extends State<SleepyHome> {
   void _markWokeOnTime(int wakeScore, String wakeAt) {
     final key = _dayKey(DateTime.now());
     final current = _performanceByDay[key] ?? const DailyPerformance();
-    final before = Map<String, DailyPerformance>.from(_performanceByDay);
     final loggedAt = DateTime.now().toIso8601String();
     setState(() {
       _performanceByDay[key] = current.copyWith(
@@ -1146,7 +1136,6 @@ class _SleepyHomeState extends State<SleepyHome> {
         wakeLoggedAt: loggedAt,
       );
     });
-    _playAchievementSoundIfNewlyUnlocked(before, _performanceByDay);
     final u = _signedInUser;
     if (u != null) {
       unawaited(
@@ -1354,7 +1343,6 @@ class _SleepyHomeState extends State<SleepyHome> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (value) {
-          SleepyUiSounds.playClick();
           setState(() => _index = value);
         },
         destinations: [
@@ -1425,8 +1413,8 @@ class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
   static const int _fillStartsBeforeBedMinutes = 60;
   static const int _fillStartsBeforeWakeMinutes = 480;
-  /// Same calendar day: allow logging sleep up to this many minutes after bedtime.
-  static const int _sleepGraceAfterBedMinutes = 120;
+  /// Sleep / wake buttons: allowed from this many minutes before until after target.
+  static const int _sleepWakeWindowMinutes = 60;
   static const int _confettiCount = 30;
   static const Duration _wakeButtonCooldown = Duration(minutes: 20);
   late Timer _ticker;
@@ -1484,27 +1472,46 @@ class _HomeScreenState extends State<HomeScreen>
     return (secondsLeft / 60).ceil();
   }
 
-  /// Today's scheduled bedtime on the calendar date of [_now]. Used for the
-  /// SLEEP NOW window (not [_nextOccurrence], which jumps to tomorrow after bed passes).
-  DateTime _bedtimeTodayOnCalendar() {
+  /// Bedtime on the calendar day of [anchor] (local).
+  DateTime _bedtimeOnDay(DateTime anchor) {
     return DateTime(
-      _now.year,
-      _now.month,
-      _now.day,
+      anchor.year,
+      anchor.month,
+      anchor.day,
       widget.bedtime.hour,
       widget.bedtime.minute,
     );
   }
 
-  /// Allowed: up to 60 minutes *before* today's bedtime, or up to
-  /// [_sleepGraceAfterBedMinutes] *after* today's bedtime (same calendar day).
-  bool _isSleepNowAllowed() {
-    final bedtimeToday = _bedtimeTodayOnCalendar();
-    final minutesUntilTodayBed = bedtimeToday.difference(_now).inMinutes;
-    if (minutesUntilTodayBed > 60) return false;
-    if (minutesUntilTodayBed >= 0) return true;
-    final minutesLate = -minutesUntilTodayBed;
-    return minutesLate <= _sleepGraceAfterBedMinutes;
+  /// Wake time on the calendar day of [anchor] (local).
+  DateTime _wakeupOnDay(DateTime anchor) {
+    return DateTime(
+      anchor.year,
+      anchor.month,
+      anchor.day,
+      widget.wakeupTime.hour,
+      widget.wakeupTime.minute,
+    );
+  }
+
+  /// Allowed from [_sleepWakeWindowMinutes] before until after bedtime that day.
+  bool _isSleepAllowedAt(DateTime when) {
+    final target = _bedtimeOnDay(when);
+    final start = target.subtract(
+      const Duration(minutes: _sleepWakeWindowMinutes),
+    );
+    final end = target.add(const Duration(minutes: _sleepWakeWindowMinutes));
+    return !when.isBefore(start) && !when.isAfter(end);
+  }
+
+  /// Allowed from [_sleepWakeWindowMinutes] before until after wake time that day.
+  bool _isWakeAllowedAt(DateTime when) {
+    final target = _wakeupOnDay(when);
+    final start = target.subtract(
+      const Duration(minutes: _sleepWakeWindowMinutes),
+    );
+    final end = target.add(const Duration(minutes: _sleepWakeWindowMinutes));
+    return !when.isBefore(start) && !when.isAfter(end);
   }
 
   double _bedtimeFillPercent() {
@@ -1555,15 +1562,9 @@ class _HomeScreenState extends State<HomeScreen>
     return s.minutesLeftN(minutesLeft);
   }
 
-  int _sleepScoreNow() {
-    final bedtimeToday = DateTime(
-      _now.year,
-      _now.month,
-      _now.day,
-      widget.bedtime.hour,
-      widget.bedtime.minute,
-    );
-    final minutesDiff = _now.difference(bedtimeToday).inMinutes;
+  int _sleepScoreAt(DateTime when) {
+    final bedtimeToday = _bedtimeOnDay(when);
+    final minutesDiff = when.difference(bedtimeToday).inMinutes;
     // On time or early: full 100. Each minute after scheduled bedtime costs 1 point.
     if (minutesDiff <= 0) {
       return 100;
@@ -1571,15 +1572,9 @@ class _HomeScreenState extends State<HomeScreen>
     return (100 - minutesDiff).clamp(0, 100);
   }
 
-  int _wakeScoreNow() {
-    final wakeTargetToday = DateTime(
-      _now.year,
-      _now.month,
-      _now.day,
-      widget.wakeupTime.hour,
-      widget.wakeupTime.minute,
-    );
-    final minutesDiff = _now.difference(wakeTargetToday).inMinutes;
+  int _wakeScoreAt(DateTime when) {
+    final wakeTargetToday = _wakeupOnDay(when);
+    final minutesDiff = when.difference(wakeTargetToday).inMinutes;
     // On time or early: full 50. Each minute after scheduled wake costs 1 point.
     if (minutesDiff <= 0) {
       return 50;
@@ -1719,35 +1714,37 @@ class _HomeScreenState extends State<HomeScreen>
                 _PrimaryActionButton(
                   label: s.sleepNow,
                   onPressed: () {
-                    SleepyUiSounds.playClick();
-                    if (!_isSleepNowAllowed()) {
-                      final bedtimeToday = _bedtimeTodayOnCalendar();
-                      final minutesUntilTodayBed =
-                          bedtimeToday.difference(_now).inMinutes;
-                      if (minutesUntilTodayBed > 60) {
+                    final tap = DateTime.now();
+                    if (!_isSleepAllowedAt(tap)) {
+                      final bedtimeToday = _bedtimeOnDay(tap);
+                      final windowStart = bedtimeToday.subtract(
+                        const Duration(minutes: _sleepWakeWindowMinutes),
+                      );
+                      final windowEnd = bedtimeToday.add(
+                        const Duration(minutes: _sleepWakeWindowMinutes),
+                      );
+                      if (tap.isBefore(windowStart)) {
+                        final opensIn =
+                            windowStart.difference(tap).inMinutes.ceil().clamp(
+                                  1,
+                                  9999,
+                                );
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              s.sleepWindowTooEarly(
-                                minutesUntilTodayBed.clamp(0, 9999),
-                              ),
-                            ),
-                          ),
+                          SnackBar(content: Text(s.sleepWindowTooEarly(opensIn))),
                         );
-                      } else {
+                      } else if (tap.isAfter(windowEnd)) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(
-                              s.sleepTooLate(_sleepGraceAfterBedMinutes),
-                            ),
+                            content: Text(s.sleepOutsideBedtimeWindow),
                           ),
                         );
                       }
                       return;
                     }
+                    SleepyUiSounds.playClick();
                     final sleepAt =
-                        '${_now.hour.toString().padLeft(2, '0')}:${_now.minute.toString().padLeft(2, '0')}';
-                    final sleepScore = _sleepScoreNow();
+                        '${tap.hour.toString().padLeft(2, '0')}:${tap.minute.toString().padLeft(2, '0')}';
+                    final sleepScore = _sleepScoreAt(tap);
                     widget.onSleepOnTime(sleepScore, sleepAt);
                     if (sleepScore == 100) {
                       _triggerSleepConfetti();
@@ -1775,7 +1772,6 @@ class _HomeScreenState extends State<HomeScreen>
                 _PrimaryActionButton(
                   label: s.wakeNow,
                   onPressed: () {
-                    SleepyUiSounds.playClick();
                     final now = DateTime.now();
                     if (_wakeAllowedAt != null &&
                         now.isBefore(_wakeAllowedAt!)) {
@@ -1790,9 +1786,36 @@ class _HomeScreenState extends State<HomeScreen>
                       );
                       return;
                     }
+                    if (!_isWakeAllowedAt(now)) {
+                      final wakeToday = _wakeupOnDay(now);
+                      final windowStart = wakeToday.subtract(
+                        const Duration(minutes: _sleepWakeWindowMinutes),
+                      );
+                      final windowEnd = wakeToday.add(
+                        const Duration(minutes: _sleepWakeWindowMinutes),
+                      );
+                      if (now.isBefore(windowStart)) {
+                        final opensIn =
+                            windowStart.difference(now).inMinutes.ceil().clamp(
+                                  1,
+                                  9999,
+                                );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(s.wakeWindowTooEarly(opensIn))),
+                        );
+                      } else if (now.isAfter(windowEnd)) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(s.wakeOutsideWakeWindow),
+                          ),
+                        );
+                      }
+                      return;
+                    }
+                    SleepyUiSounds.playClick();
                     final wakeAt =
                         '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
-                    final wakeScore = _wakeScoreNow();
+                    final wakeScore = _wakeScoreAt(now);
                     widget.onWakeOnTime(wakeScore, wakeAt);
                     setState(() => _isSleepPhase = true);
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -2478,7 +2501,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   void _goPrevCalendar() {
-    SleepyUiSounds.playClick();
     setState(() {
       if (_selectedRange == CalendarRange.weekly) {
         _shiftCalendarWeek(-1);
@@ -2489,7 +2511,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
   }
 
   void _goNextCalendar() {
-    SleepyUiSounds.playClick();
     setState(() {
       if (_selectedRange == CalendarRange.weekly) {
         _shiftCalendarWeek(1);
@@ -2706,7 +2727,6 @@ class _CalendarScreenState extends State<CalendarScreen> {
                   ],
                   selected: {_selectedRange},
                   onSelectionChanged: (selection) {
-                    SleepyUiSounds.playClick();
                     setState(() => _selectedRange = selection.first);
                   },
                 ),
@@ -3789,70 +3809,6 @@ bool _averageScoreAtLeast90(
   if (scores.length < minTrackedDays) return false;
   final sum = scores.fold<int>(0, (a, b) => a + b);
   return sum >= 90 * scores.length;
-}
-
-/// Matches [RewardsScreen] `rewards` list order; index 0 is always true (First Step).
-List<bool> _rewardUnlockStates(
-  Map<String, DailyPerformance> m, {
-  required int wakeGoalHitDays,
-  required int sleepGoalHitDays,
-  required int score150PlusDays,
-}) {
-  final perfectDays = _perfectDaysForRewards(m);
-  final streak = _streakDaysForRewards(m);
-  final sleepRun = _consecutiveSleepOnTimeStreak(m);
-  final strongAvg = _averageScoreAtLeast90(m, minTrackedDays: 5);
-  return [
-    true,
-    perfectDays >= 1,
-    wakeGoalHitDays >= 5,
-    sleepGoalHitDays >= 5,
-    score150PlusDays >= 5,
-    perfectDays >= 3,
-    perfectDays >= 7,
-    streak >= 3,
-    sleepRun >= 7,
-    strongAvg,
-  ];
-}
-
-int _goalHitDays(
-  Map<String, DailyPerformance> m, {
-  required bool Function(DailyPerformance) predicate,
-}) {
-  return m.values.where(predicate).length;
-}
-
-bool _hadAnyNewAchievementUnlock(
-  Map<String, DailyPerformance> before,
-  Map<String, DailyPerformance> after,
-) {
-  final oldFlags = _rewardUnlockStates(
-    before,
-    wakeGoalHitDays: _goalHitDays(before, predicate: (e) => e.wokeOnTime),
-    sleepGoalHitDays: _goalHitDays(before, predicate: (e) => e.sleptOnTime),
-    score150PlusDays: _goalHitDays(before, predicate: (e) => e.score >= 150),
-  );
-  final newFlags = _rewardUnlockStates(
-    after,
-    wakeGoalHitDays: _goalHitDays(after, predicate: (e) => e.wokeOnTime),
-    sleepGoalHitDays: _goalHitDays(after, predicate: (e) => e.sleptOnTime),
-    score150PlusDays: _goalHitDays(after, predicate: (e) => e.score >= 150),
-  );
-  final n = oldFlags.length < newFlags.length ? oldFlags.length : newFlags.length;
-  for (var i = 1; i < n; i++) {
-    if (!oldFlags[i] && newFlags[i]) return true;
-  }
-  return false;
-}
-
-void _playAchievementSoundIfNewlyUnlocked(
-  Map<String, DailyPerformance> before,
-  Map<String, DailyPerformance> after,
-) {
-  if (_hadAnyNewAchievementUnlock(before, after)) {
-    SleepyUiSounds.playAchievement();
-  }
 }
 
 class RewardsScreen extends StatelessWidget {
