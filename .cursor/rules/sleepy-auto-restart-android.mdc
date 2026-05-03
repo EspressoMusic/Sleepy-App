@@ -1,0 +1,42 @@
+---
+description: After Sleepy code changes, auto build debug APK, install on device, and restart—no confirmation.
+globs: "**/*"
+alwaysApply: true
+---
+
+# Sleepy: automatic build, install, and launch (no asking)
+
+After **any** code or asset change in this repo, **at the end of the same turn** (unless the user explicitly says not to touch the device or run commands):
+
+## 1. When to run `flutter build apk --debug`
+
+Run it if you changed **any** of:
+
+- `android/` (Gradle, manifest, Kotlin/Java, `res/`)
+- `assets/` or `pubspec.yaml` (including new assets or dependencies)
+- `ios/` (if edited)
+- `lib/` when you need the device to run **new Dart code** (default: **always build** before install so the APK matches the tree)
+
+**Hot Restart:** If the user is only tweaking UI under `lib/` and already has **`flutter run`** active in the IDE, they can use **Hot Restart** there. A standalone terminal **cannot** send Hot Restart to an existing session—do **not** claim you performed Hot Restart from a cold shell. If you are not sure `flutter run` is active, **build + install** as below.
+
+## 2. Install on the connected Android device
+
+From the project root, try in order:
+
+1. `flutter install --debug`  
+   If this fails (common on Windows when the project path contains non-ASCII characters, or `aapt` path errors), use step 2.
+
+2. `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install_sleepy_debug_android.ps1`  
+   This runs **`flutter build apk --debug`**, copies the APK to `%USERPROFILE%\sleepy_install\`, and runs **`adb install -r`**.
+
+## 3. Open the app
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File scripts/restart_sleepy_android.ps1`
+
+## 4. No confirmation
+
+**Do not ask** the user for permission to run these commands when applying changes in this workspace.
+
+## 5. Missing adb / device
+
+If `adb` is missing or no device is connected, the scripts exit with a warning—report that briefly; do not treat it as a failed edit.

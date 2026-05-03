@@ -1,0 +1,121 @@
+{
+  "project_info": {
+    "project_number": "293153477845",
+    "project_id": "sleepy-8926e",
+    "storage_bucket": "sleepy-8926e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:293153477845:android:8c0fd2274e00c4dc1d7e5c",
+        "android_client_info": {
+          "package_name": "com.example.sleepy"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "293153477845-ls9dk44s58lkvv246nkd74f4qbn32blp.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.sleepy",
+            "certificate_hash": "c690b7964425efc26459c5dbd79ca1efdaa81ad1"
+          }
+        },
+        {
+          "client_id": "293153477845-arnv71fcslc74r7lqucmppj1am05qk6m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDiHdPtK23x3KLh5ytHyVeL_sQR0L0YdoY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "293153477845-arnv71fcslc74r7lqucmppj1am05qk6m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:293153477845:android:f2923985121f7dae1d7e5c",
+        "android_client_info": {
+          "package_name": "com.nirhdhd.sleepy"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "293153477845-smo8p6sgk5ltaj5fv0q70blicjfekqia.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nirhdhd.sleepy",
+            "certificate_hash": "c690b7964425efc26459c5dbd79ca1efdaa81ad1"
+          }
+        },
+        {
+          "client_id": "293153477845-arnv71fcslc74r7lqucmppj1am05qk6m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDiHdPtK23x3KLh5ytHyVeL_sQR0L0YdoY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "293153477845-arnv71fcslc74r7lqucmppj1am05qk6m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:293153477845:android:d68f29aedfb65fed1d7e5c",
+        "android_client_info": {
+          "package_name": "com.shilohdhd.sleepy"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "293153477845-hi469a33pu1rvv5psflfdsp5jdea97nh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.shilohdhd.sleepy",
+            "certificate_hash": "c690b7964425efc26459c5dbd79ca1efdaa81ad1"
+          }
+        },
+        {
+          "client_id": "293153477845-arnv71fcslc74r7lqucmppj1am05qk6m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDiHdPtK23x3KLh5ytHyVeL_sQR0L0YdoY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "293153477845-arnv71fcslc74r7lqucmppj1am05qk6m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
