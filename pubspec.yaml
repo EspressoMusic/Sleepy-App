@@ -82,6 +82,10 @@ flutter:
     - assets/models/first_achievement.glb
     - assets/sounds/achievement_pop.mp3
     - assets/sounds/ui_pop.mp3
+    - assets/game/table.png
+    - assets/game/armchair.png
+    - assets/game/wardrobe.png
+    - assets/game/lamp.png
   fonts:
     - family: VarelaRound
       fonts:

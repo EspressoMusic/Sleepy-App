@@ -15,6 +15,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
+import 'furniture_arrange_screen.dart';
 import 'l10n/sleepy_strings.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -1647,6 +1648,20 @@ class _HomeScreenState extends State<HomeScreen>
                       color: Color(0xFFBFDBFE),
                     ),
                   ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Center(
+                child: TextButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(
+                        builder: (context) => const FurnitureArrangeScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.chair_outlined),
+                  label: Text(s.roomArrangeTitle),
                 ),
               ),
               if (widget.todaySleepScore > 0 ||

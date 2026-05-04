@@ -19,6 +19,13 @@ class SleepyStrings {
   String get navSettings => _e('Settings', 'הגדרות');
   String get navRewards => _e('Rewards', 'פרסים');
 
+  /// Drag-only furniture mini-game (wall + floor; four PNG pieces).
+  String get roomArrangeTitle => _e('Arrange the room', 'סידור החדר');
+  String get roomArrangeHint => _e(
+        'Drag the pieces — only these four items in an empty room (wall & floor).',
+        'גרור את ארבעת החפצים בלבד בחדר ריק — רק קיר ורצפה, בלי רהיטים אחרים.',
+      );
+
   // --- Home ---
   String welcomeNamed(String name) =>
       _e('Welcome $name, good to see you', 'שלום $name, טוב לראות אותך');
